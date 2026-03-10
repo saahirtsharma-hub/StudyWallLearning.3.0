@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Study Portal | V3.0 (Auto-Save)</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --secondary: #818cf8;
+            --bg: #f3f4f6;
+            --surface: #ffffff;
+            --text: #1f2937;
+            --accent: #10b981;
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); height: 100vh; overflow: hidden; }
+
+        /* Layout */
+        .container { display: grid; grid-template-columns: 240px 1fr; height: 100%; }
+        
+        /* Sidebar */
+        .sidebar {
+            background: var(--surface);
+            border-right: 1px solid #e5e7eb;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+        .logo { font-weight: 900; font-size: 1.4rem; color: var(--primary); margin-bottom: 1rem; }
+        
+        .nav-btn {
+            padding: 0.8rem;
+            border-radius: 8px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            text-align: left;
+            color: #6b7280;
+            font-weight: 600;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            font-size: 0.95rem;
+        }
+        .nav-btn:hover, .nav-btn.active { background: #e0e7ff; color: var(--primary); }
+
+        /* External Button Style */
+        .nav-btn.external {
+            margin-top: auto;
+            background-color: #1f2937;
+            color: #fff;
+            justify-content: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .nav-btn.external:hover {
+            background-color: #374151;
+            transform: translateY(-2px);
+        }
+
+        /* Main Area */
+        .main { padding: 2rem; overflow-y: auto; height: 100%; }
+        .header { display: flex; justify-content: space-between; margin-bottom: 2rem; align-items: center; }
+        
+        /* Components */
+        .card { background: var(--surface); padding: 1.5rem; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 1.5rem; }
+        .btn { background: var(--primary); color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .btn:active { transform: scale(0.98); }
+
+        /* WHEEL STYLES */
+        .wheel-container { position: relative; width: 300px; height: 300px; margin: 0 auto; }
+        #wheelCanvas { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+        .wheel-pointer {
+            position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+            width: 0; height: 0; 
+            border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 30px solid var(--danger);
+            z-index: 10;
+        }
+
+        /* DESIGNER STYLES */
+        .designer-grid { display: grid; grid-template-columns: 1fr 300px; gap: 2rem; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.9rem; }
+        .form-control { width: 100%; padding: 0.8rem; border: 1px solid #d1d5db; border-radius: 6px; }
+        
+        /* TICKET STYLES */
+        .ticket-preview {
+            background: #fff;
+            border: 2px dashed #cbd5e1;
+            padding: 1.5rem;
+            border-radius: 8px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        .ticket-saved {
+            border: 1px solid #e5e7eb;
+            border-left: 5px solid var(--primary);
+        }
+        .ticket-tag {
+            display: inline-block; padding: 0.25rem 0.75rem; border-radius: 999px;
+            font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 0.5rem;
+        }
+        .delete-btn {
+            position: absolute; top: 10px; right: 10px;
+            background: #fee2e2; color: #ef4444;
+            border: none; width: 25px; height: 25px; border-radius: 50%;
+            cursor: pointer; font-weight: bold; display: flex; align-items: center; justify-content: center;
+        }
+        .delete-btn:hover { background: #ef4444; color: white; }
+
+        .hidden { display: none; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        
+        /* Toast Notification */
+        #toast {
+            position: fixed; bottom: 20px; right: 20px;
+            background: #1f2937; color: white; padding: 1rem 2rem;
+            border-radius: 8px; transform: translateY(100px); transition: transform 0.3s;
+        }
+        #toast.show { transform: translateY(0); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <nav class="sidebar">
+        <div class="logo">StudyPortal V3</div>
+        
+        <button class="nav-btn active" onclick="nav('dashboard')">🏠 Dashboard</button>
+        <button class="nav-btn" onclick="nav('designer')">🎨 HW Designer</button>
+        <button class="nav-btn" onclick="nav('wheel')">🎡 Decision Wheel</button>
+        <button class="nav-btn" onclick="nav('timer')">⏱️ Focus Timer</button>
+        <button class="nav-btn" onclick="resetData()" style="color: #ef4444; font-size: 0.8rem; margin-top: 2rem;">🗑️ Clear All Data</button>
+
+        <a href="https://saahirtsharma-hub.github.io/PortalDB8_Relese2.0/" target="_blank" class="nav-btn external">
+            🚀 Portal DB8 Hub
+        </a>
+    </nav>
+
+    <main class="main">
+        <div class="header">
+            <h1 id="pageTitle">Dashboard</h1>
+            <select id="gradeLevel" class="form-control" style="width: 200px;" onchange="saveConfig()">
+                <option value="High School">High School (9-12)</option>
+                <option value="College">College / Uni</option>
+                <option value="Middle School">Middle School</option>
+            </select>
+        </div>
+
+        <!-- 1. DASHBOARD -->
+        <div id="dashboard" class="view">
+            <div class="grid-2">
+                <div class="card">
+                    <h2>📝 My Assignments</h2>
+                    <div id="assignmentFeed" style="display:flex; flex-direction:column; gap:10px; margin-top:1rem;">
+                        <!-- Loaded via JS -->
+                    </div>
+                </div>
+                <div class="card">
+                    <h2>📊 Study Stats</h2>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; text-align:center;">
+                        <div style="background:#eff6ff; padding:1rem; border-radius:8px;">
+                            <div style="font-size:2rem; font-weight:800; color:var(--primary)" id="totalTasks">0</div>
+                            <div style="font-size:0.8rem;">Pending Tasks</div>
+                        </div>
+                        <div style="background:#ecfdf5; padding:1rem; border-radius:8px;">
+                            <input type="number" id="targetGPA" value="4.0" onchange="saveConfig()" 
+                                   style="font-size:2rem; font-weight:800; color:var(--accent); width:80px; border:none; background:transparent; text-align:center;">
+                            <div style="font-size:0.8rem;">Target GPA</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. HOMEWORK DESIGNER -->
+        <div id="designer" class="view hidden">
+            <div class="designer-grid">
+                <div class="card">
+                    <h2>Create Assignment Ticket</h2>
+                    <div class="form-group">
+                        <label>Task Title</label>
+                        <input type="text" id="ticketTitle" class="form-control" placeholder="e.g. Read Chapter 4" oninput="updatePreview()">
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label>Subject</label>
+                            <select id="ticketSubject" class="form-control" onchange="updatePreview()">
+                                <option value="Math">Math</option>
+                                <option value="Science">Science</option>
+                                <option value="History">History</option>
+                                <option value="Art">Art</option>
+                                <option value="Coding">Coding</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Difficulty</label>
+                            <select id="ticketDiff" class="form-control" onchange="updatePreview()">
+                                <option value="#10b981">Easy (Green)</option>
+                                <option value="#f59e0b">Medium (Orange)</option>
+                                <option value="#ef4444">Hard (Red)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Estimated Time</label>
+                        <input type="range" id="ticketTime" min="10" max="120" step="10" value="30" style="width:100%" oninput="updatePreview()">
+                        <span id="timeLabel">30 mins</span>
+                    </div>
+                    <button class="btn" style="width:100%" onclick="addTicket()">💾 Save to Dashboard</button>
+                </div>
+                <div>
+                    <h3 style="margin-bottom:1rem;">Live Preview</h3>
+                    <div id="previewCard" class="ticket-preview">
+                        <span id="prevTag" class="ticket-tag" style="background:#d1fae5; color:#065f46;">Math</span>
+                        <h3 id="prevTitle" style="margin:0.5rem 0;">Read Chapter 4</h3>
+                        <div style="display:flex; align-items:center; gap:5px; color:#6b7280; font-size:0.9rem;">
+                            <span>⏱️</span> <span id="prevTime">30 mins</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. DECISION WHEEL -->
+        <div id="wheel" class="view hidden" style="text-align:center;">
+            <div class="card" style="max-width:500px; margin:0 auto;">
+                <h2>🎡 Spin the Wheel</h2>
+                <p style="margin-bottom:2rem; color:#6b7280;">Can't decide? Let fate decide.</p>
+                <div class="wheel-container">
+                    <div class="wheel-pointer"></div>
+                    <canvas id="wheelCanvas" width="300" height="300"></canvas>
+                </div>
+                <button class="btn" onclick="spinWheel()" style="margin-top:2rem; font-size:1.2rem; padding:1rem 3rem;">SPIN!</button>
+            </div>
+        </div>
+
+        <!-- 4. TIMER -->
+        <div id="timer" class="view hidden">
+             <div class="card" style="text-align:center; padding:4rem;">
+                <div style="font-size:5rem; font-weight:800; font-variant-numeric: tabular-nums;" id="timerDisplay">25:00</div>
+                <button class="btn" onclick="toggleTimer()">Start / Stop</button>
+             </div>
+        </div>
+
+    </main>
+</div>
+
+<div id="toast">Saved Successfully!</div>
+
+<script>
+    // --- 1. DATA PERSISTENCE ENGINE ---
+    let appData = {
+        tickets: [],
+        config: { grade: "High School", gpa: "4.0" }
+    };
+
+    // Load on startup
+    window.onload = function() {
+        const stored = localStorage.getItem('studyPortalV3');
+        if (stored) {
+            appData = JSON.parse(stored);
+            // Restore Config
+            document.getElementById('gradeLevel').value = appData.config.grade || "High School";
+            document.getElementById('targetGPA').value = appData.config.gpa || "4.0";
+        }
+        renderTickets();
+    };
+
+    function saveData() {
+        localStorage.setItem('studyPortalV3', JSON.stringify(appData));
+        showToast();
+    }
+
+    function saveConfig() {
+        appData.config.grade = document.getElementById('gradeLevel').value;
+        appData.config.gpa = document.getElementById('targetGPA').value;
+        saveData();
+    }
+
+    function resetData() {
+        if(confirm("Delete all assignments and data?")) {
+            localStorage.removeItem('studyPortalV3');
+            location.reload();
+        }
+    }
+
+    // --- 2. TICKET LOGIC ---
+    function addTicket() {
+        const ticket = {
+            id: Date.now(),
+            title: document.getElementById('ticketTitle').value || "Untitled",
+            subject: document.getElementById('ticketSubject').value,
+            color: document.getElementById('ticketDiff').value,
+            time: document.getElementById('ticketTime').value
+        };
+        
+        appData.tickets.push(ticket);
+        saveData();
+        renderTickets();
+        nav('dashboard');
+        
+        // Reset form
+        document.getElementById('ticketTitle').value = "";
+    }
+
+    function deleteTicket(id) {
+        appData.tickets = appData.tickets.filter(t => t.id !== id);
+        saveData();
+        renderTickets();
+    }
+
+    function renderTickets() {
+        const feed = document.getElementById('assignmentFeed');
+        const count = document.getElementById('totalTasks');
+        feed.innerHTML = '';
+        
+        if (appData.tickets.length === 0) {
+            feed.innerHTML = `<p style="color:#9ca3af; font-style:italic; text-align:center;">No active tickets.<br>Go to 'HW Designer' to create one.</p>`;
+            count.innerText = "0";
+            return;
+        }
+
+        count.innerText = appData.tickets.length;
+
+        appData.tickets.forEach(t => {
+            // Calculate contrasting text color for tag (simplified)
+            const tagBg = t.color + '20'; // 20% opacity hex
+            
+            const el = document.createElement('div');
+            el.className = 'ticket-preview ticket-saved';
+            el.style.borderLeftColor = t.color;
+            el.innerHTML = `
+                <button class="delete-btn" onclick="deleteTicket(${t.id})">×</button>
+                <span class="ticket-tag" style="background:${tagBg}; color:${t.color}">${t.subject}</span>
+                <h3 style="margin:0.5rem 0; font-size:1.1rem;">${t.title}</h3>
+                <div style="display:flex; align-items:center; gap:5px; color:#6b7280; font-size:0.85rem;">
+                    <span>⏱️</span> ${t.time} mins
+                </div>
+            `;
+            feed.appendChild(el);
+        });
+    }
+
+    // --- 3. UI & NAVIGATION ---
+    function nav(id) {
+        document.querySelectorAll('.view').forEach(el => el.classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+        document.querySelectorAll('.nav-btn:not(.external)').forEach(b => b.classList.remove('active'));
+        if(!event.currentTarget.classList.contains('external')) event.currentTarget.classList.add('active');
+        if(id === 'wheel') drawWheel();
+    }
+
+    function updatePreview() {
+        const title = document.getElementById('ticketTitle').value || "Untitled Task";
+        const subject = document.getElementById('ticketSubject').value;
+        const color = document.getElementById('ticketDiff').value;
+        const time = document.getElementById('ticketTime').value;
+        
+        document.getElementById('prevTitle').innerText = title;
+        document.getElementById('prevTag').innerText = subject;
+        document.getElementById('prevTag').style.backgroundColor = color + '20'; 
+        document.getElementById('prevTag').style.color = color;
+        document.getElementById('prevTime').innerText = time + " mins";
+        document.getElementById('timeLabel').innerText = time + " mins";
+    }
+
+    function showToast() {
+        const t = document.getElementById('toast');
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    // --- 4. WHEEL LOGIC ---
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+    const options = ["Math", "Science", "Break (5m)", "History", "Coding", "Reading", "Walk"];
+    const colors = ["#ef4444", "#f97316", "#f59e0b", "#10b981", "#3b82f6", "#6366f1", "#8b5cf6"];
+    
+    let startAngle = 0;
+    let arc = Math.PI / (options.length / 2);
+    let spinTimeout = null;
+
+    function drawWheel() {
+        if (!canvas.getContext) return;
+        ctx.clearRect(0,0,300,300);
+        
+        for(let i = 0; i < options.length; i++) {
+            const angle = startAngle + i * arc;
+            ctx.fillStyle = colors[i % colors.length];
+            ctx.beginPath();
+            ctx.arc(150, 150, 140, angle, angle + arc, false);
+            ctx.arc(150, 150, 0, angle + arc, angle, true);
+            ctx.fill();
+
+            ctx.save();
+            ctx.fillStyle = "white";
+            ctx.translate(150 + Math.cos(angle + arc / 2) * 100, 150 + Math.sin(angle + arc / 2) * 100);
+            ctx.rotate(angle + arc / 2 + Math.PI / 2);
+            ctx.font = 'bold 14px Arial';
+            ctx.fillText(options[i], -ctx.measureText(options[i]).width / 2, 0);
+            ctx.restore();
+        } 
+    }
+
+    function spinWheel() {
+        let spinAngleStart = Math.random() * 10 + 10;
+        let spinTimeTotal = Math.random() * 3000 + 4000;
+        let spinTime = 0;
+
+        function rotate() {
+            spinTime += 30;
+            if(spinTime >= spinTimeTotal) {
+                clearTimeout(spinTimeout);
+                return;
+            }
+            const spinAngle = spinAngleStart - (spinAngleStart * (spinTime / spinTimeTotal));
+            startAngle += (spinAngle * Math.PI / 180);
+            drawWheel();
+            spinTimeout = setTimeout(rotate, 30);
+        }
+        rotate();
+    }
+
+    drawWheel();
+    
+    // --- 5. TIMER LOGIC ---
+    let timerId = null;
+    let timeLeft = 25 * 60;
+    let isRunning = false;
+
+    function toggleTimer() {
+        if(isRunning) {
+            clearInterval(timerId);
+            isRunning = false;
+            return;
+        }
+        isRunning = true;
+        timerId = setInterval(() => {
+            timeLeft--;
+            const m = Math.floor(timeLeft / 60);
+            const s = timeLeft % 60;
+            document.getElementById('timerDisplay').innerText = 
+                `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            
+            if(timeLeft <= 0) {
+                clearInterval(timerId);
+                alert("Time's up!");
+                timeLeft = 25 * 60;
+            }
+        }, 1000);
+    }
+</script>
+</body>
+</html>
